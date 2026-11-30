@@ -1,4 +1,5 @@
 import { FontAwesome6, Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
@@ -1368,6 +1369,8 @@ export function ApplicationReviewScreen() {
         (stepTwo.attendedPreschool && (!stepTwo.previousSchool || !stepTwo.previousSchoolPhone)) ||
         !stepTwo.feePayerFirstName ||
         !stepTwo.feePayerLastName ||
+        !stepTwo.feePayerEmail ||
+        !stepTwo.feePayerPhone ||
         !stepTwo.feePayerTermsAccepted
       ) {
         throw new Error('School preference information is incomplete. Select Edit to correct it.');
@@ -1613,6 +1616,24 @@ export function ApplicationReviewScreen() {
           onChangeText={(feePayerLastName) => setStepTwo({ feePayerLastName })}
           autoCapitalize="words"
         />
+        <Field
+          label="Email address"
+          value={stepTwo.feePayerEmail}
+          onChangeText={(feePayerEmail) => setStepTwo({ feePayerEmail })}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          textContentType="emailAddress"
+        />
+        <Field
+          label="Mobile number"
+          value={stepTwo.feePayerPhone}
+          onChangeText={(feePayerPhone) => setStepTwo({ feePayerPhone })}
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          textContentType="telephoneNumber"
+        />
         <View style={styles.documentRow}>
           <View style={styles.flex}>
             <Text style={styles.documentLabel}>Fee payer ID copy</Text>
@@ -1641,6 +1662,8 @@ export function ApplicationReviewScreen() {
         {attemptedSubmit &&
           (!stepTwo.feePayerFirstName ||
             !stepTwo.feePayerLastName ||
+            !stepTwo.feePayerEmail ||
+            !stepTwo.feePayerPhone ||
             !stepTwo.feePayerTermsAccepted) && (
             <Text style={styles.error}>Complete the fee payer details and consent.</Text>
           )}
@@ -1916,13 +1939,20 @@ export function ApprovalPendingScreen() {
   const navigation = useNavigation<any>();
   const { user, token, refreshSession, markApproved, logout } = useAuth();
   const [checking, setChecking] = useState(false);
+  const approvalPromptShown = React.useRef(false);
 
   const readApprovalStatus = async () => {
     if (!token) return false;
     const referenceQuery = user?.applicationReference
       ? `?reference=${encodeURIComponent(user.applicationReference)}`
       : '';
-    const application = await apiData<{ status?: string }>(`/mobile/enrollment${referenceQuery}`, {
+    const application = await apiData<{
+      status?: string;
+      firstInstallmentInvoiceId?: string | null;
+      firstInstallmentInvoiceNumber?: string | null;
+      firstInstallmentAmountCents?: number | null;
+      firstInstallmentDueOn?: string | null;
+    }>(`/mobile/enrollment${referenceQuery}`, {
       token,
       cacheTtlMs: 0,
       forceRefresh: true,
@@ -1930,7 +1960,37 @@ export function ApprovalPendingScreen() {
     const approved = application?.status === 'APPROVED' || application?.status === 'ENROLLED';
     if (approved) {
       markApproved();
-      navigation.reset({ index: 0, routes: [{ name: 'MainApp' }] });
+      if (application.firstInstallmentInvoiceId && !approvalPromptShown.current) {
+        approvalPromptShown.current = true;
+        const promptKey = `mc_first_installment_prompt_${application.firstInstallmentInvoiceId}`;
+        await AsyncStorage.setItem(promptKey, 'shown').catch(() => undefined);
+        const amount = `R ${(Number(application.firstInstallmentAmountCents || 0) / 100).toLocaleString(
+          'en-ZA',
+          { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+        )}`;
+        Alert.alert(
+          'Enrollment approved',
+          `Your first school-fee installment of ${amount} is ready. Open Invoices to review and pay it.`,
+          [
+            {
+              text: 'Later',
+              style: 'cancel',
+              onPress: () => navigation.reset({ index: 0, routes: [{ name: 'MainApp' }] }),
+            },
+            {
+              text: 'View invoice',
+              onPress: () =>
+                navigation.reset({
+                  index: 0,
+                  routes: [{ name: 'MainApp', params: { screen: 'Invoices' } }],
+                }),
+            },
+          ],
+        );
+      } else if (!approvalPromptShown.current) {
+        approvalPromptShown.current = true;
+        navigation.reset({ index: 0, routes: [{ name: 'MainApp' }] });
+      }
     }
     return approved;
   };

@@ -448,6 +448,9 @@ type ParentInvoice = {
   id: string;
   invoiceNumber: string;
   description: string;
+  applicationId?: string | null;
+  invoiceType?: 'ACCEPTANCE' | 'SCHOOL_FEES' | 'SHOP' | string | null;
+  billingPeriod?: string | null;
   amountCents: number;
   issuedOn: string;
   dueOn: string;
@@ -473,11 +476,39 @@ export function InvoicesScreen() {
   const [selected, setSelected] = useState<ParentInvoice | null>(null);
   const [filter, setFilter] = useState<'ALL' | 'PENDING' | 'PAID' | 'OVERDUE'>('ALL');
   const [query, setQuery] = useState('');
+  const firstInstallmentPromptChecking = useRef(false);
 
   const loadInvoices = React.useCallback(async () => {
     if (!token) return;
     try {
-      setInvoices(await apiData<ParentInvoice[]>('/mobile/invoices', { token, forceRefresh: true, cacheTtlMs: 0 }));
+      const next = await apiData<ParentInvoice[]>('/mobile/invoices', {
+        token,
+        forceRefresh: true,
+        cacheTtlMs: 0,
+      });
+      setInvoices(next);
+      const firstInstallment = next.find(
+        (invoice) =>
+          invoice.invoiceType === 'SCHOOL_FEES' &&
+          invoice.status !== 'PAID' &&
+          invoice.description.toLowerCase().startsWith('first school-fee installment'),
+      );
+      if (firstInstallment && !firstInstallmentPromptChecking.current) {
+        firstInstallmentPromptChecking.current = true;
+        const promptKey = `mc_first_installment_prompt_${firstInstallment.id}`;
+        const shown = await AsyncStorage.getItem(promptKey).catch(() => null);
+        if (!shown) {
+          await AsyncStorage.setItem(promptKey, 'shown').catch(() => undefined);
+          Alert.alert(
+            'First school-fee installment',
+            `Enrollment is complete. Your first installment of ${invoiceMoney(firstInstallment.amountCents)} is ready to pay.`,
+            [
+              { text: 'Later', style: 'cancel' },
+              { text: 'View invoice', onPress: () => setSelected(firstInstallment) },
+            ],
+          );
+        }
+      }
     } catch (error) {
       Alert.alert('Unable to load invoices', error instanceof Error ? error.message : 'Please try again.');
     } finally {

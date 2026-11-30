@@ -83,6 +83,8 @@ export type StepTwo = {
   emergencyContactPhone: string;
   feePayerFirstName: string;
   feePayerLastName: string;
+  feePayerEmail: string;
+  feePayerPhone: string;
   feePayerTermsAccepted: boolean;
 };
 
@@ -176,6 +178,8 @@ const initialStepTwo: StepTwo = {
   emergencyContactPhone: '',
   feePayerFirstName: '',
   feePayerLastName: '',
+  feePayerEmail: '',
+  feePayerPhone: '',
   feePayerTermsAccepted: false,
 };
 
@@ -426,6 +430,8 @@ export function ApplicationProvider({ children }: { children: React.ReactNode })
         : '0000000000',
       feePayerFirstName: stepTwoRef.current.feePayerFirstName.trim(),
       feePayerLastName: stepTwoRef.current.feePayerLastName.trim(),
+      feePayerEmail: stepTwoRef.current.feePayerEmail.trim().toLowerCase(),
+      feePayerPhone: stepTwoRef.current.feePayerPhone.trim(),
       feePayerTermsAccepted: Boolean(stepTwoRef.current.feePayerTermsAccepted),
     };
     const application = requireApplication();
