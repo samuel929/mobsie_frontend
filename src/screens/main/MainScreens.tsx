@@ -465,7 +465,9 @@ const invoiceMoney = (cents: number) =>
 const invoiceDate = (value?: string | null) => {
   if (!value) return '—';
   const parsed = parseApiDate(value);
-  return parsed ? parsed.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }) : value;
+  return parsed
+    ? parsed.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })
+    : value;
 };
 
 export function InvoicesScreen() {
@@ -510,13 +512,20 @@ export function InvoicesScreen() {
         }
       }
     } catch (error) {
-      Alert.alert('Unable to load invoices', error instanceof Error ? error.message : 'Please try again.');
+      Alert.alert(
+        'Unable to load invoices',
+        error instanceof Error ? error.message : 'Please try again.',
+      );
     } finally {
       setLoading(false);
     }
   }, [token]);
 
-  useFocusEffect(React.useCallback(() => { void loadInvoices(); }, [loadInvoices]));
+  useFocusEffect(
+    React.useCallback(() => {
+      void loadInvoices();
+    }, [loadInvoices]),
+  );
   useEffect(() => {
     const subscription = Linking.addEventListener('url', ({ url }) => {
       if (url.includes('invoices/payment/')) void loadInvoices();
@@ -539,13 +548,20 @@ export function InvoicesScreen() {
     if (!token || payingId) return;
     setPayingId(invoice.id);
     try {
-      const result = await apiData<{ checkoutUrl: string }>(`/mobile/invoices/${invoice.id}/payfast`, {
-        method: 'POST', token,
-        body: JSON.stringify({ returnUrl: 'mobsieconnect://invoices/payment/return' }),
-      });
+      const result = await apiData<{ checkoutUrl: string }>(
+        `/mobile/invoices/${invoice.id}/payfast`,
+        {
+          method: 'POST',
+          token,
+          body: JSON.stringify({ returnUrl: 'mobsieconnect://invoices/payment/return' }),
+        },
+      );
       await Linking.openURL(result.checkoutUrl);
     } catch (error) {
-      Alert.alert('Payment could not start', error instanceof Error ? error.message : 'Please try again.');
+      Alert.alert(
+        'Payment could not start',
+        error instanceof Error ? error.message : 'Please try again.',
+      );
     } finally {
       setPayingId(null);
     }
@@ -554,7 +570,9 @@ export function InvoicesScreen() {
   return (
     <Screen onRefresh={loadInvoices}>
       <AppHeader title="Invoices" />
-      <Text style={styles.invoiceSubheading}>{invoices.length} invoice{invoices.length === 1 ? '' : 's'}</Text>
+      <Text style={styles.invoiceSubheading}>
+        {invoices.length} invoice{invoices.length === 1 ? '' : 's'}
+      </Text>
       <Card style={styles.invoiceBalanceCard}>
         <Text style={styles.invoiceBalanceLabel}>Total amount owing</Text>
         <Text style={styles.invoiceBalanceValue}>{invoiceMoney(outstanding)}</Text>
@@ -562,7 +580,12 @@ export function InvoicesScreen() {
       </Card>
       <View style={styles.invoiceSearch}>
         <Ionicons name="search-outline" size={18} color="#7A8581" />
-        <TextInput value={query} onChangeText={setQuery} placeholder="Search invoices…" style={styles.invoiceSearchInput} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search invoices…"
+          style={styles.invoiceSearchInput}
+        />
       </View>
       <ScrollView
         horizontal
@@ -571,17 +594,31 @@ export function InvoicesScreen() {
         contentContainerStyle={styles.invoiceFilters}
       >
         {(['ALL', 'PENDING', 'PAID', 'OVERDUE'] as const).map((value) => (
-          <Pressable key={value} onPress={() => setFilter(value)} style={[styles.invoiceFilter, filter === value && styles.invoiceFilterActive]}>
-            <Text style={[styles.invoiceFilterText, filter === value && styles.invoiceFilterTextActive]}>{sentenceCase(value)}</Text>
+          <Pressable
+            key={value}
+            onPress={() => setFilter(value)}
+            style={[styles.invoiceFilter, filter === value && styles.invoiceFilterActive]}
+          >
+            <Text
+              style={[styles.invoiceFilterText, filter === value && styles.invoiceFilterTextActive]}
+            >
+              {sentenceCase(value)}
+            </Text>
           </Pressable>
         ))}
       </ScrollView>
       {loading && <ActivityIndicator color={colors.green} />}
-      {!loading && !visible.length && <Card><Text style={styles.body}>No invoices match this filter.</Text></Card>}
+      {!loading && !visible.length && (
+        <Card>
+          <Text style={styles.body}>No invoices match this filter.</Text>
+        </Card>
+      )}
       {visible.map((invoice) => (
         <Pressable key={invoice.id} onPress={() => setSelected(invoice)}>
           <Card style={styles.invoiceCard}>
-            <View style={styles.invoiceIcon}><Ionicons name="receipt-outline" size={22} color={colors.green} /></View>
+            <View style={styles.invoiceIcon}>
+              <Ionicons name="receipt-outline" size={22} color={colors.green} />
+            </View>
             <View style={styles.flex}>
               <View style={styles.invoiceCardTop}>
                 <Text style={styles.invoiceDescription}>{invoice.description}</Text>
@@ -589,7 +626,18 @@ export function InvoicesScreen() {
               </View>
               <Text style={styles.invoiceNumber}>{invoice.invoiceNumber}</Text>
               <View style={styles.invoiceMeta}>
-                <Text style={[styles.invoiceStatus, invoice.status === 'PAID' ? styles.invoicePaid : invoice.status === 'OVERDUE' ? styles.invoiceOverdue : styles.invoiceDue]}>{sentenceCase(invoice.status)}</Text>
+                <Text
+                  style={[
+                    styles.invoiceStatus,
+                    invoice.status === 'PAID'
+                      ? styles.invoicePaid
+                      : invoice.status === 'OVERDUE'
+                        ? styles.invoiceOverdue
+                        : styles.invoiceDue,
+                  ]}
+                >
+                  {sentenceCase(invoice.status)}
+                </Text>
                 <Text style={styles.invoiceDate}>Due {invoiceDate(invoice.dueOn)}</Text>
               </View>
             </View>
@@ -597,22 +645,58 @@ export function InvoicesScreen() {
           </Card>
         </Pressable>
       ))}
-      <Modal visible={Boolean(selected)} transparent animationType="slide" onRequestClose={() => setSelected(null)}>
+      <Modal
+        visible={Boolean(selected)}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSelected(null)}
+      >
         <View style={styles.invoiceModalBackdrop}>
           <View style={styles.invoiceModal}>
             <View style={styles.invoiceModalHeader}>
               <Text style={styles.invoiceModalTitle}>Invoice details</Text>
-              <Pressable onPress={() => setSelected(null)}><Ionicons name="close" size={25} color={colors.ink} /></Pressable>
+              <Pressable onPress={() => setSelected(null)}>
+                <Ionicons name="close" size={25} color={colors.ink} />
+              </Pressable>
             </View>
-            {selected && <>
-              <Text style={styles.invoiceDetailAmount}>{invoiceMoney(selected.amountCents)}</Text>
-              <Text style={styles.invoiceDetailSubject}>{selected.description}</Text>
-              {[['Invoice number', selected.invoiceNumber], ['Campus', selected.branchName || 'Not assigned'], ['Issued', invoiceDate(selected.issuedOn)], ['Due date', invoiceDate(selected.dueOn)], ['Status', sentenceCase(selected.status)], ...(selected.paidAt ? [['Paid on', invoiceDate(selected.paidAt)]] : [])].map(([label, value]) => (
-                <View key={label} style={styles.invoiceDetailRow}><Text style={styles.invoiceDetailLabel}>{label}</Text><Text style={styles.invoiceDetailValue}>{value}</Text></View>
-              ))}
-              {selected.status !== 'PAID' && <Button title={payingId === selected.id ? 'Opening PayFast…' : `Pay ${invoiceMoney(selected.amountCents)}`} icon="card-outline" disabled={Boolean(payingId)} onPress={() => void payInvoice(selected)} style={{ marginTop: 18 }} />}
-              {selected.status === 'PAID' && <View style={styles.invoicePaidConfirmation}><Ionicons name="checkmark-circle" size={22} color={colors.green2} /><Text style={styles.invoicePaidConfirmationText}>Payment confirmed</Text></View>}
-            </>}
+            {selected && (
+              <>
+                <Text style={styles.invoiceDetailAmount}>{invoiceMoney(selected.amountCents)}</Text>
+                <Text style={styles.invoiceDetailSubject}>{selected.description}</Text>
+                {[
+                  ['Invoice number', selected.invoiceNumber],
+                  ['Campus', selected.branchName || 'Not assigned'],
+                  ['Issued', invoiceDate(selected.issuedOn)],
+                  ['Due date', invoiceDate(selected.dueOn)],
+                  ['Status', sentenceCase(selected.status)],
+                  ...(selected.paidAt ? [['Paid on', invoiceDate(selected.paidAt)]] : []),
+                ].map(([label, value]) => (
+                  <View key={label} style={styles.invoiceDetailRow}>
+                    <Text style={styles.invoiceDetailLabel}>{label}</Text>
+                    <Text style={styles.invoiceDetailValue}>{value}</Text>
+                  </View>
+                ))}
+                {selected.status !== 'PAID' && (
+                  <Button
+                    title={
+                      payingId === selected.id
+                        ? 'Opening PayFast…'
+                        : `Pay ${invoiceMoney(selected.amountCents)}`
+                    }
+                    icon="card-outline"
+                    disabled={Boolean(payingId)}
+                    onPress={() => void payInvoice(selected)}
+                    style={{ marginTop: 18 }}
+                  />
+                )}
+                {selected.status === 'PAID' && (
+                  <View style={styles.invoicePaidConfirmation}>
+                    <Ionicons name="checkmark-circle" size={22} color={colors.green2} />
+                    <Text style={styles.invoicePaidConfirmationText}>Payment confirmed</Text>
+                  </View>
+                )}
+              </>
+            )}
           </View>
         </View>
       </Modal>
@@ -1064,92 +1148,265 @@ function galleryCategory(value: Record<string, any>): 'Classroom' | 'Events' | '
           }
         })()
       : (value.data ?? value.metadata ?? {});
-  const raw = [
+  // Prefer the category saved by the dashboard. `type` is deliberately not
+  // considered here because older API records use generic values such as
+  // "gallery" or "album", which previously forced every album into Events.
+  const explicitCategory = [
     value.category,
-    value.type,
     value.albumCategory,
     value.album_category,
     metadata.category,
-    metadata.type,
     metadata.albumCategory,
   ].find((item) => typeof item === 'string' && item.trim());
-  const category = String(raw ?? '')
+  const normalizedExplicitCategory = String(explicitCategory ?? '')
     .trim()
     .toLowerCase()
     .replace(/[ _-]+/g, ' ');
 
-  if (/(sport|pool|swim)/.test(category)) return 'Sports';
-  if (/(class|classroom|lesson|chess)/.test(category)) return 'Classroom';
+  if (normalizedExplicitCategory === 'sports' || normalizedExplicitCategory === 'sport') {
+    return 'Sports';
+  }
+  if (normalizedExplicitCategory === 'classroom' || normalizedExplicitCategory === 'class') {
+    return 'Classroom';
+  }
+  if (normalizedExplicitCategory === 'events' || normalizedExplicitCategory === 'event') {
+    return 'Events';
+  }
+
+  // Categorise legacy albums from their visible title. This keeps records
+  // created before the dashboard category field was introduced filterable.
+  const searchableText = [
+    value.name,
+    value.title,
+    metadata.name,
+    metadata.title,
+    value.type,
+    metadata.type,
+  ]
+    .filter((item) => typeof item === 'string' && item.trim())
+    .join(' ')
+    .trim()
+    .toLowerCase()
+    .replace(/[ _-]+/g, ' ');
+
+  if (/(sport|pool|swim|athletic|soccer|football|netball)/.test(searchableText)) return 'Sports';
+  if (/(class|classroom|lesson|learning|art|chess|exercise|gardening)/.test(searchableText)) {
+    return 'Classroom';
+  }
   // Dashboard records that predate categories are school event photos.
   return 'Events';
+}
+
+type GalleryPhoto = { url: string; publicId?: string };
+type GalleryAlbum = {
+  id: string;
+  title: string;
+  category: 'Classroom' | 'Events' | 'Sports';
+  branch: string;
+  date: string;
+  photos: GalleryPhoto[];
+};
+
+function galleryAlbumPhotos(album: Record<string, any>): GalleryPhoto[] {
+  const albumImages = Array.isArray(album.images) ? album.images : [];
+  const photos = albumImages
+    .map((image: unknown) => {
+      if (typeof image === 'string') return { url: image };
+      if (!image || typeof image !== 'object') return null;
+      const record = image as Record<string, unknown>;
+      const url = record.url ?? record.imageUrl ?? record.image_url;
+      return typeof url === 'string' && url.trim()
+        ? { url: url.trim(), publicId: String(record.publicId ?? record.public_id ?? '') }
+        : null;
+    })
+    .filter((image): image is GalleryPhoto => Boolean(image));
+
+  if (photos.length) return photos;
+  const legacyUrl =
+    album.imageUrl || album.image_url || album.coverUrl || album.cover_url || album.url;
+  return typeof legacyUrl === 'string' && legacyUrl.trim()
+    ? [{ url: legacyUrl.trim(), publicId: String(album.publicId ?? album.public_id ?? '') }]
+    : [];
 }
 
 export function GalleryScreen() {
   const { gallery, refresh } = useSchoolData();
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedAlbum, setSelectedAlbum] = useState<GalleryAlbum | null>(null);
+  const [selectedPhotoIndex, setSelectedPhotoIndex] = useState<number | null>(null);
   const categories = ['All', 'Classroom', 'Events', 'Sports'];
-  const fallbackPhotos = [
-    ['Pool Time', 'Sports', images.gallery.pool],
-    ['Our Team', 'Events', images.gallery.team],
-    ['Performance Day', 'Events', images.gallery.performance],
-    ['Chess Club', 'Classroom', images.gallery.chess],
-    ['Class of 2024', 'Classroom', images.gallery.class],
-    ['Fun Day', 'Events', images.gallery.funDay],
-  ] as const;
-  const photos = gallery.length
-    ? gallery.map((album: any, index: number) => ({
-        title: album.name || album.title || `Gallery album ${index + 1}`,
-        category: galleryCategory(album),
-        image:
-          album.imageUrl || album.image_url || album.coverUrl || album.cover_url || album.url
-            ? {
-                uri:
-                  album.imageUrl ||
-                  album.image_url ||
-                  album.coverUrl ||
-                  album.cover_url ||
-                  album.url,
-              }
-            : fallbackPhotos[index % fallbackPhotos.length][2],
-      }))
-    : fallbackPhotos.map(([title, category, image]) => ({ title, category, image }));
-  const visiblePhotos = photos.filter(
-    (photo) => selectedCategory === 'All' || photo.category === selectedCategory,
+  const albums = useMemo<GalleryAlbum[]>(
+    () =>
+      gallery
+        .map((album: any, index: number) => ({
+          id: String(album.id || album.publicId || album.public_id || `${album.name}-${index}`),
+          title: String(album.name || album.title || `Gallery album ${index + 1}`),
+          category: galleryCategory(album),
+          branch: String(album.branch || album.campus || album.branchName || ''),
+          date: String(album.date || album.uploadedAt || album.createdAt || ''),
+          photos: galleryAlbumPhotos(album),
+        }))
+        .filter((album) => album.photos.length > 0),
+    [gallery],
   );
+  const visibleAlbums = albums.filter(
+    (album) => selectedCategory === 'All' || album.category === selectedCategory,
+  );
+  const selectedPhoto =
+    selectedAlbum && selectedPhotoIndex !== null ? selectedAlbum.photos[selectedPhotoIndex] : null;
   return (
-    <Screen onRefresh={refresh}>
-      <AppHeader title="Gallery" notification={false} />
-      <View style={styles.galleryTabs}>
-        {categories.map((item) => (
-          <Pressable
-            key={item}
-            accessibilityRole="button"
-            accessibilityState={{ selected: selectedCategory === item }}
-            onPress={() => setSelectedCategory(item)}
-            style={[styles.galleryTab, selectedCategory === item && styles.galleryActive]}
-          >
-            <Text
-              style={[styles.galleryTabText, selectedCategory === item && styles.galleryActiveText]}
+    <>
+      <Screen onRefresh={refresh}>
+        <AppHeader title="Gallery" notification={false} />
+        <View style={styles.galleryTabs}>
+          {categories.map((item) => (
+            <Pressable
+              key={item}
+              accessibilityRole="button"
+              accessibilityState={{ selected: selectedCategory === item }}
+              onPress={() => setSelectedCategory(item)}
+              style={[styles.galleryTab, selectedCategory === item && styles.galleryActive]}
             >
-              {item}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      <View style={styles.galleryGrid}>
-        {visiblePhotos.map((photo) => (
-          <Card key={photo.title} style={styles.galleryCard}>
-            <Image source={photo.image} style={styles.galleryImage} resizeMode="cover" />
-            <Text style={styles.galleryTitle}>{photo.title}</Text>
+              <Text
+                style={[
+                  styles.galleryTabText,
+                  selectedCategory === item && styles.galleryActiveText,
+                ]}
+              >
+                {item}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={styles.galleryGrid}>
+          {visibleAlbums.map((album) => (
+            <Pressable
+              key={album.id}
+              accessibilityRole="button"
+              accessibilityLabel={`Open ${album.title}, ${album.photos.length} photos`}
+              onPress={() => setSelectedAlbum(album)}
+              style={({ pressed }) => [styles.galleryCard, pressed && styles.galleryCardPressed]}
+            >
+              <View style={styles.galleryCoverWrap}>
+                <Image
+                  source={{ uri: album.photos[0].url }}
+                  style={styles.galleryImage}
+                  resizeMode="cover"
+                />
+                <View style={styles.galleryCountBadge}>
+                  <Ionicons name="images-outline" size={13} color="#fff" />
+                  <Text style={styles.galleryCountText}>{album.photos.length}</Text>
+                </View>
+              </View>
+              <View style={styles.galleryCardCopy}>
+                <Text style={styles.galleryTitle} numberOfLines={1}>
+                  {album.title}
+                </Text>
+                <Text style={styles.galleryMeta} numberOfLines={1}>
+                  {[
+                    album.branch,
+                    `${album.photos.length} ${album.photos.length === 1 ? 'photo' : 'photos'}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+              </View>
+            </Pressable>
+          ))}
+        </View>
+        {!visibleAlbums.length && (
+          <Card>
+            <Text style={styles.body}>No {selectedCategory.toLowerCase()} albums yet.</Text>
           </Card>
-        ))}
-      </View>
-      {!visiblePhotos.length && (
-        <Card>
-          <Text style={styles.body}>No {selectedCategory.toLowerCase()} gallery items yet.</Text>
-        </Card>
-      )}
-    </Screen>
+        )}
+      </Screen>
+
+      <Modal
+        visible={Boolean(selectedAlbum)}
+        animationType="slide"
+        presentationStyle="fullScreen"
+        onRequestClose={() => setSelectedAlbum(null)}
+      >
+        <SafeAreaView style={styles.galleryAlbumModal}>
+          <View style={styles.galleryAlbumHeader}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close album"
+              onPress={() => setSelectedAlbum(null)}
+              style={styles.galleryHeaderButton}
+            >
+              <Ionicons name="chevron-back" size={25} color={colors.ink} />
+            </Pressable>
+            <View style={styles.galleryAlbumHeading}>
+              <Text style={styles.galleryAlbumTitle} numberOfLines={1}>
+                {selectedAlbum?.title}
+              </Text>
+              <Text style={styles.galleryAlbumSubtitle} numberOfLines={1}>
+                {selectedAlbum
+                  ? [
+                      selectedAlbum.branch,
+                      `${selectedAlbum.photos.length} ${selectedAlbum.photos.length === 1 ? 'photo' : 'photos'}`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                  : ''}
+              </Text>
+            </View>
+            <View style={styles.galleryHeaderButton} />
+          </View>
+          <FlatList
+            data={selectedAlbum?.photos ?? []}
+            keyExtractor={(photo, index) => photo.publicId || `${photo.url}-${index}`}
+            numColumns={3}
+            contentContainerStyle={styles.galleryAlbumGrid}
+            renderItem={({ item, index }) => (
+              <Pressable
+                accessibilityRole="imagebutton"
+                accessibilityLabel={`View photo ${index + 1} of ${selectedAlbum?.photos.length ?? 0}`}
+                onPress={() => setSelectedPhotoIndex(index)}
+                style={styles.galleryPhotoTile}
+              >
+                <Image source={{ uri: item.url }} style={styles.galleryPhoto} resizeMode="cover" />
+              </Pressable>
+            )}
+          />
+        </SafeAreaView>
+      </Modal>
+
+      <Modal
+        visible={Boolean(selectedPhoto)}
+        animationType="fade"
+        transparent={false}
+        onRequestClose={() => setSelectedPhotoIndex(null)}
+      >
+        <SafeAreaView style={styles.galleryViewer}>
+          <View style={styles.galleryViewerHeader}>
+            <Text style={styles.galleryViewerTitle} numberOfLines={1}>
+              {selectedAlbum?.title}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close photo"
+              onPress={() => setSelectedPhotoIndex(null)}
+              style={styles.galleryViewerClose}
+            >
+              <Ionicons name="close" size={26} color="#fff" />
+            </Pressable>
+          </View>
+          {selectedPhoto && (
+            <Image
+              source={{ uri: selectedPhoto.url }}
+              style={styles.galleryViewerImage}
+              resizeMode="contain"
+            />
+          )}
+          <Text style={styles.galleryViewerCounter}>
+            {selectedPhotoIndex !== null ? selectedPhotoIndex + 1 : 0} /{' '}
+            {selectedAlbum?.photos.length ?? 0}
+          </Text>
+        </SafeAreaView>
+      </Modal>
+    </>
   );
 }
 
@@ -1648,42 +1905,149 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF0DE',
   },
   upcomingIconPurple: { backgroundColor: '#F2E6FF' },
-  invoiceSubheading: { fontFamily: 'Poppins_500Medium', fontSize: 11, color: '#7A8581', textAlign: 'center', marginTop: -8, marginBottom: 12 },
+  invoiceSubheading: {
+    fontFamily: 'Poppins_500Medium',
+    fontSize: 11,
+    color: '#7A8581',
+    textAlign: 'center',
+    marginTop: -8,
+    marginBottom: 12,
+  },
   invoiceBalanceCard: { backgroundColor: colors.green, marginBottom: 13 },
   invoiceBalanceLabel: { color: '#DDF2E3', fontFamily: 'Poppins_500Medium', fontSize: 11 },
   invoiceBalanceValue: { color: '#fff', fontFamily: 'Poppins_700Bold', fontSize: 27, marginTop: 2 },
-  invoiceBalanceHint: { color: '#DDF2E3', fontFamily: 'Poppins_500Medium', fontSize: 9, marginTop: 2 },
-  invoiceSearch: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 16, paddingHorizontal: 14, minHeight: 48, marginBottom: 11 },
+  invoiceBalanceHint: {
+    color: '#DDF2E3',
+    fontFamily: 'Poppins_500Medium',
+    fontSize: 9,
+    marginTop: 2,
+  },
+  invoiceSearch: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    minHeight: 48,
+    marginBottom: 11,
+  },
   invoiceSearchInput: { flex: 1, fontFamily: 'Poppins_500Medium', fontSize: 11, color: colors.ink },
   invoiceFilterScroll: { flexGrow: 0, flexShrink: 0, height: 45, marginBottom: 8 },
   invoiceFilters: { gap: 8, paddingBottom: 5, alignItems: 'flex-start' },
-  invoiceFilter: { height: 36, justifyContent: 'center', paddingHorizontal: 15, borderRadius: 20, backgroundColor: '#ECECEA' },
+  invoiceFilter: {
+    height: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 15,
+    borderRadius: 20,
+    backgroundColor: '#ECECEA',
+  },
   invoiceFilterActive: { backgroundColor: colors.green },
   invoiceFilterText: { fontFamily: 'Poppins_500Medium', fontSize: 10, color: '#646B68' },
   invoiceFilterTextActive: { color: '#fff', fontFamily: 'Poppins_600SemiBold' },
-  invoiceCard: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 10, padding: 13 },
-  invoiceIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#EFF8F1', alignItems: 'center', justifyContent: 'center' },
+  invoiceCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    marginBottom: 10,
+    padding: 13,
+  },
+  invoiceIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#EFF8F1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   invoiceCardTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  invoiceDescription: { flex: 1, fontFamily: 'Poppins_600SemiBold', fontSize: 11, color: colors.ink },
+  invoiceDescription: {
+    flex: 1,
+    fontFamily: 'Poppins_600SemiBold',
+    fontSize: 11,
+    color: colors.ink,
+  },
   invoiceAmount: { fontFamily: 'Poppins_700Bold', fontSize: 11, color: colors.ink },
   invoiceNumber: { fontFamily: 'Poppins_500Medium', fontSize: 9, color: '#7A8581', marginTop: 2 },
-  invoiceMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 7 },
-  invoiceStatus: { overflow: 'hidden', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, fontFamily: 'Poppins_600SemiBold', fontSize: 8 },
+  invoiceMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 7,
+  },
+  invoiceStatus: {
+    overflow: 'hidden',
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    fontFamily: 'Poppins_600SemiBold',
+    fontSize: 8,
+  },
   invoicePaid: { color: '#238346', backgroundColor: '#DFF5E6' },
   invoiceDue: { color: '#9A6A00', backgroundColor: '#FFF2C9' },
   invoiceOverdue: { color: '#B52D28', backgroundColor: '#FFE2E0' },
   invoiceDate: { fontFamily: 'Poppins_500Medium', fontSize: 8, color: '#7A8581' },
-  invoiceModalBackdrop: { flex: 1, backgroundColor: 'rgba(20,30,28,.45)', justifyContent: 'flex-end' },
-  invoiceModal: { backgroundColor: colors.paper, borderTopLeftRadius: 25, borderTopRightRadius: 25, padding: 22, paddingBottom: 36 },
-  invoiceModalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  invoiceModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(20,30,28,.45)',
+    justifyContent: 'flex-end',
+  },
+  invoiceModal: {
+    backgroundColor: colors.paper,
+    borderTopLeftRadius: 25,
+    borderTopRightRadius: 25,
+    padding: 22,
+    paddingBottom: 36,
+  },
+  invoiceModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   invoiceModalTitle: { fontFamily: 'Poppins_700Bold', fontSize: 18, color: colors.ink },
-  invoiceDetailAmount: { fontFamily: 'Poppins_700Bold', fontSize: 29, color: colors.green, marginTop: 18 },
-  invoiceDetailSubject: { fontFamily: 'Poppins_600SemiBold', fontSize: 13, color: colors.ink, marginBottom: 16 },
-  invoiceDetailRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 18, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
+  invoiceDetailAmount: {
+    fontFamily: 'Poppins_700Bold',
+    fontSize: 29,
+    color: colors.green,
+    marginTop: 18,
+  },
+  invoiceDetailSubject: {
+    fontFamily: 'Poppins_600SemiBold',
+    fontSize: 13,
+    color: colors.ink,
+    marginBottom: 16,
+  },
+  invoiceDetailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 18,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
   invoiceDetailLabel: { fontFamily: 'Poppins_500Medium', fontSize: 10, color: '#7A8581' },
-  invoiceDetailValue: { flex: 1, textAlign: 'right', fontFamily: 'Poppins_600SemiBold', fontSize: 10, color: colors.ink },
-  invoicePaidConfirmation: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, backgroundColor: '#EFF8F1', borderRadius: 14, padding: 14, marginTop: 18 },
-  invoicePaidConfirmationText: { fontFamily: 'Poppins_600SemiBold', color: colors.green, fontSize: 12 },
+  invoiceDetailValue: {
+    flex: 1,
+    textAlign: 'right',
+    fontFamily: 'Poppins_600SemiBold',
+    fontSize: 10,
+    color: colors.ink,
+  },
+  invoicePaidConfirmation: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#EFF8F1',
+    borderRadius: 14,
+    padding: 14,
+    marginTop: 18,
+  },
+  invoicePaidConfirmationText: {
+    fontFamily: 'Poppins_600SemiBold',
+    color: colors.green,
+    fontSize: 12,
+  },
   selectedEventRow: {
     borderWidth: 2,
     borderColor: colors.orange,
@@ -1969,9 +2333,79 @@ const styles = StyleSheet.create({
   galleryActive: { backgroundColor: colors.green },
   galleryActiveText: { color: '#fff' },
   galleryGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  galleryCard: { width: '48%', padding: 0, overflow: 'hidden', marginBottom: 12 },
-  galleryImage: { width: '100%', height: 125 },
-  galleryTitle: { fontFamily: 'Poppins_600SemiBold', fontSize: 12, padding: 10 },
+  galleryCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    marginBottom: 14,
+    overflow: 'hidden',
+    width: '48%',
+    ...shadow,
+  },
+  galleryCardPressed: { opacity: 0.84, transform: [{ scale: 0.99 }] },
+  galleryCoverWrap: { aspectRatio: 1, backgroundColor: '#E8E5DF', position: 'relative' },
+  galleryImage: { height: '100%', width: '100%' },
+  galleryCountBadge: {
+    alignItems: 'center',
+    backgroundColor: '#000000A8',
+    borderRadius: 15,
+    bottom: 8,
+    flexDirection: 'row',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    position: 'absolute',
+    right: 8,
+  },
+  galleryCountText: { color: '#fff', fontFamily: 'Poppins_600SemiBold', fontSize: 11 },
+  galleryCardCopy: { paddingHorizontal: 10, paddingVertical: 9 },
+  galleryTitle: { color: colors.ink, fontFamily: 'Poppins_600SemiBold', fontSize: 12 },
+  galleryMeta: { color: '#737B7A', fontFamily: 'Poppins_400Regular', fontSize: 9, marginTop: 2 },
+  galleryAlbumModal: { backgroundColor: '#FAF8F3', flex: 1 },
+  galleryAlbumHeader: {
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderBottomColor: '#E5E5E5',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    minHeight: 66,
+    paddingHorizontal: 12,
+  },
+  galleryHeaderButton: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 },
+  galleryAlbumHeading: { alignItems: 'center', flex: 1, paddingHorizontal: 8 },
+  galleryAlbumTitle: { color: colors.ink, fontFamily: 'Poppins_700Bold', fontSize: 16 },
+  galleryAlbumSubtitle: {
+    color: '#777',
+    fontFamily: 'Poppins_400Regular',
+    fontSize: 10,
+    marginTop: 1,
+  },
+  galleryAlbumGrid: { paddingBottom: 24, paddingTop: 2 },
+  galleryPhotoTile: {
+    aspectRatio: 1,
+    backgroundColor: '#E4E1DB',
+    borderColor: '#FAF8F3',
+    borderWidth: 1,
+    flex: 1 / 3,
+    maxWidth: '33.333%',
+  },
+  galleryPhoto: { height: '100%', width: '100%' },
+  galleryViewer: { backgroundColor: '#050505', flex: 1 },
+  galleryViewerHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    minHeight: 58,
+    paddingHorizontal: 16,
+  },
+  galleryViewerTitle: { color: '#fff', flex: 1, fontFamily: 'Poppins_600SemiBold', fontSize: 14 },
+  galleryViewerClose: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 },
+  galleryViewerImage: { flex: 1, width: '100%' },
+  galleryViewerCounter: {
+    color: '#fff',
+    fontFamily: 'Poppins_500Medium',
+    fontSize: 12,
+    paddingBottom: 18,
+    textAlign: 'center',
+  },
   branchCard: { marginBottom: 16 },
   branchTop: { flexDirection: 'row', gap: 10 },
   branchPhoto: { width: 105, height: 85, borderRadius: 10 },
