@@ -32,7 +32,7 @@ import {
   ConsentFormTemplate,
 } from '../../data/consentForms';
 import { notifications } from '../../data/features';
-import { sentenceCase } from '../../utils/text';
+import { sentenceCase, stageLabel } from '../../utils/text';
 import { deliveryMilestones } from '../../data/schedule';
 import { colors, radius } from '../../theme';
 import { Product, useSchoolData } from '../../data/SchoolContext';
@@ -152,7 +152,7 @@ export function DailyActivityScreen() {
       <Text style={styles.heading}>{dateLabel}</Text>
       <Text style={styles.subtle}>
         {student
-          ? `${student.name} · ${sentenceCase(student.className || student.grade)}`
+          ? `${student.name} · ${stageLabel(student.className || student.grade)}`
           : 'Today’s timetable'}{' '}
         · {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
       </Text>
@@ -165,8 +165,8 @@ export function DailyActivityScreen() {
             <Text style={styles.liveClassTitle}>{currentActivity.title}</Text>
             <Text style={styles.liveClassDetail}>
               {currentActivity.className && currentActivity.className !== 'ALL'
-                ? sentenceCase(currentActivity.className)
-                : sentenceCase(student?.className || student?.grade || 'School timetable')}{' '}
+                ? stageLabel(currentActivity.className)
+                : stageLabel(student?.className || student?.grade || 'School timetable')}{' '}
               · {currentActivity.endTime}
             </Text>
           </View>
@@ -199,7 +199,7 @@ export function DailyActivityScreen() {
                 </Text>
                 {!!activity.detail && <Text style={styles.subtle}>{activity.detail}</Text>}
                 {!!activity.className && activity.className !== 'ALL' && (
-                  <Text style={styles.classLabel}>Class: {sentenceCase(activity.className)}</Text>
+                  <Text style={styles.classLabel}>Class: {stageLabel(activity.className)}</Text>
                 )}
               </View>
               {index === currentIndex && <Text style={styles.nowBadge}>NOW</Text>}
@@ -1254,7 +1254,7 @@ export function StudentReportScreen() {
         .footer{color:#8A9592;font-size:11px;margin-top:36px;text-align:center}
       </style></head><body>
         <div class="brand"><h1>Mobsie Connect</h1><p>Student progress report · ${escapeHtml(new Date().toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' }))}</p></div>
-        <div class="hero"><h2>${escapeHtml(student.name)}</h2><p>${escapeHtml(sentenceCase(student.grade))} · ${escapeHtml(sentenceCase(student.className))} · ${escapeHtml(student.branchName)}</p></div>
+        <div class="hero"><h2>${escapeHtml(student.name)}</h2><p>${escapeHtml(stageLabel(student.grade))} · ${escapeHtml(stageLabel(student.className))} · ${escapeHtml(student.branchName)}</p></div>
         <div class="stats"><div class="stat"><b>${attendanceRate}%</b>Attendance<br><small>${studentAttendance.length} register entries</small></div><div class="stat"><b>${average}%</b>Overall academic average<br><small>${scores.length} assessed subjects</small></div></div>
         <div class="footer">Generated securely by Mobsie Connect</div>
       </body></html>`;
@@ -1290,7 +1290,7 @@ export function StudentReportScreen() {
           <Text style={styles.headingSmall}>{student?.name ?? 'No enrolled student'}</Text>
           <Text style={styles.subtle}>
             {student
-              ? `${sentenceCase(student.grade)} · ${sentenceCase(student.className)}`
+              ? `${stageLabel(student.grade)} · ${stageLabel(student.className)}`
               : 'Complete enrolment first'}
           </Text>
         </View>

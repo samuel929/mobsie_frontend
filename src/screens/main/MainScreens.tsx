@@ -35,7 +35,7 @@ import {
   scheduleCalendarReminder,
 } from '../../notifications/calendarReminders';
 import { displayReference } from '../../utils/reference';
-import { personNameCase, sentenceCase } from '../../utils/text';
+import { personNameCase, sentenceCase, stageLabel } from '../../utils/text';
 import { apiData } from '../../services/api/client';
 
 function parseApiDate(value: unknown): Date | null {
@@ -1754,7 +1754,7 @@ function ChildCard({
         </Text>
         <Text style={styles.body}>
           {student
-            ? `${sentenceCase(student.grade)} · ${student.branchName}`
+            ? `${stageLabel(student.grade)} · ${student.branchName}`
             : pending
               ? `Application ${String(profile.status).replace(/_/g, ' ').toLowerCase()} · awaiting school approval`
               : 'Complete enrolment to activate a profile'}

@@ -18,7 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '../../auth/AuthContext';
 import { useSchoolData } from '../../data/SchoolContext';
-import { sentenceCase } from '../../utils/text';
+import { stageLabel } from '../../utils/text';
 import { apiData } from '../../services/api/client';
 import { colors, radius, shadow } from '../../theme';
 
@@ -294,7 +294,7 @@ export function DeregistrationScreen() {
       students.map((student) => ({
         value: student.id,
         label: student.name,
-        subtitle: `${sentenceCase(student.grade)} · ${student.branchName}`,
+        subtitle: `${stageLabel(student.grade)} · ${student.branchName}`,
       })),
     [students],
   );
