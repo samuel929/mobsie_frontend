@@ -37,6 +37,7 @@ import { deliveryMilestones } from '../../data/schedule';
 import { colors, radius } from '../../theme';
 import { Product, useSchoolData } from '../../data/SchoolContext';
 import { apiData } from '../../services/api/client';
+import { DevelopmentReports } from './DevelopmentReports';
 import { openNotificationDestination } from '../../notifications/navigation';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -1178,11 +1179,12 @@ export function NotificationsScreen() {
 
 export function StudentReportScreen() {
   const { students, activeChild, academics, attendance, refresh, loading } = useSchoolData();
+  const [reportRefreshCount, setReportRefreshCount] = useState(0);
   const [generatingPdf, setGeneratingPdf] = useState(false);
   const [attendanceMonth, setAttendanceMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   );
-  const student = activeChild?.student ?? students[0];
+  const student = activeChild ? activeChild.student : students[0];
   useFocusEffect(
     useCallback(() => {
       refresh().catch(() => undefined);
@@ -1276,8 +1278,11 @@ export function StudentReportScreen() {
     }
   };
   return (
-    <Screen onRefresh={refresh}>
-      <FeatureHeader title={`${student?.name ?? 'Student'}’s Attendance`} />
+    <Screen onRefresh={() => {
+      setReportRefreshCount((value) => value + 1);
+      return refresh();
+    }}>
+      <FeatureHeader title={`${student?.name ?? 'Student'}’s Progress Reports`} />
       {loading && <ActivityIndicator color={colors.green} />}
       <Card style={styles.listCard}>
         <Avatar name={student?.name ?? 'Student'} />
@@ -1291,6 +1296,7 @@ export function StudentReportScreen() {
         </View>
         <Ionicons name="shield-checkmark" size={26} color={colors.purple} />
       </Card>
+      {student && <DevelopmentReports key={student.id} studentId={student.id} refreshCount={reportRefreshCount} />}
       <SectionTitle title="Attendance & Progress" />
       <Card style={styles.attendanceCalendarCard}>
         <View style={styles.attendanceMonthHeader}>
