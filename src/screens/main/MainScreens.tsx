@@ -10,6 +10,8 @@ import {
   KeyboardAvoidingView,
   Linking,
   Modal,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -17,6 +19,7 @@ import {
   Switch,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -1231,9 +1234,12 @@ function galleryAlbumPhotos(album: Record<string, any>): GalleryPhoto[] {
 
 export function GalleryScreen() {
   const { gallery, refresh } = useSchoolData();
+  const { width: viewerWidth, height: viewerHeight } = useWindowDimensions();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedAlbum, setSelectedAlbum] = useState<GalleryAlbum | null>(null);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState<number | null>(null);
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [viewerSession, setViewerSession] = useState(0);
   const categories = ['All', 'Classroom', 'Events', 'Sports'];
   const albums = useMemo<GalleryAlbum[]>(
     () =>
@@ -1254,6 +1260,26 @@ export function GalleryScreen() {
   );
   const selectedPhoto =
     selectedAlbum && selectedPhotoIndex !== null ? selectedAlbum.photos[selectedPhotoIndex] : null;
+  const openPhoto = (index: number) => {
+    setSelectedPhotoIndex(index);
+    setViewerOpen(true);
+    setViewerSession((session) => session + 1);
+  };
+  const closePhoto = () => {
+    setViewerOpen(false);
+    setSelectedPhotoIndex(null);
+  };
+  const closeAlbum = () => {
+    closePhoto();
+    setSelectedAlbum(null);
+  };
+  const updateVisiblePhoto = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (!viewerWidth) return;
+    const index = Math.round(event.nativeEvent.contentOffset.x / viewerWidth);
+    if (selectedAlbum && index >= 0 && index < selectedAlbum.photos.length) {
+      setSelectedPhotoIndex(index);
+    }
+  };
   return (
     <>
       <Screen onRefresh={refresh}>
@@ -1325,14 +1351,20 @@ export function GalleryScreen() {
         visible={Boolean(selectedAlbum)}
         animationType="slide"
         presentationStyle="fullScreen"
-        onRequestClose={() => setSelectedAlbum(null)}
+        onRequestClose={() => {
+          if (viewerOpen) {
+            closePhoto();
+          } else {
+            closeAlbum();
+          }
+        }}
       >
         <SafeAreaView style={styles.galleryAlbumModal}>
           <View style={styles.galleryAlbumHeader}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Close album"
-              onPress={() => setSelectedAlbum(null)}
+              onPress={closeAlbum}
               style={styles.galleryHeaderButton}
             >
               <Ionicons name="chevron-back" size={25} color={colors.ink} />
@@ -1363,47 +1395,91 @@ export function GalleryScreen() {
               <Pressable
                 accessibilityRole="imagebutton"
                 accessibilityLabel={`View photo ${index + 1} of ${selectedAlbum?.photos.length ?? 0}`}
-                onPress={() => setSelectedPhotoIndex(index)}
+                onPress={() => openPhoto(index)}
                 style={styles.galleryPhotoTile}
               >
                 <Image source={{ uri: item.url }} style={styles.galleryPhoto} resizeMode="cover" />
               </Pressable>
             )}
           />
-        </SafeAreaView>
-      </Modal>
-
-      <Modal
-        visible={Boolean(selectedPhoto)}
-        animationType="fade"
-        transparent={false}
-        onRequestClose={() => setSelectedPhotoIndex(null)}
-      >
-        <SafeAreaView style={styles.galleryViewer}>
-          <View style={styles.galleryViewerHeader}>
-            <Text style={styles.galleryViewerTitle} numberOfLines={1}>
-              {selectedAlbum?.title}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close photo"
-              onPress={() => setSelectedPhotoIndex(null)}
-              style={styles.galleryViewerClose}
-            >
-              <Ionicons name="close" size={26} color="#fff" />
-            </Pressable>
-          </View>
-          {selectedPhoto && (
-            <Image
-              source={{ uri: selectedPhoto.url }}
-              style={styles.galleryViewerImage}
-              resizeMode="contain"
-            />
+          {viewerOpen && selectedPhoto && selectedAlbum && selectedPhotoIndex !== null && (
+            <View style={styles.galleryViewerOverlay}>
+              <View style={styles.galleryViewerHeader}>
+                <Text style={styles.galleryViewerTitle} numberOfLines={1}>
+                  {selectedAlbum.title}
+                </Text>
+                <View style={styles.galleryViewerClosePlaceholder} />
+              </View>
+              <FlatList
+                key={`${selectedAlbum.id}-${viewerSession}`}
+                data={selectedAlbum.photos}
+                horizontal
+                pagingEnabled
+                initialScrollIndex={selectedPhotoIndex}
+                getItemLayout={(_, index) => ({
+                  length: viewerWidth,
+                  offset: viewerWidth * index,
+                  index,
+                })}
+                keyExtractor={(photo, index) => photo.publicId || `${photo.url}-${index}`}
+                onMomentumScrollEnd={updateVisiblePhoto}
+                showsHorizontalScrollIndicator={false}
+                renderItem={({ item, index }) => (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Close full-screen photo"
+                    accessibilityHint="Tap outside the photo to close it."
+                    onPress={closePhoto}
+                    style={[styles.galleryViewerPage, { width: viewerWidth }]}
+                  >
+                    <ScrollView
+                      accessibilityLabel={`Photo ${index + 1} of ${selectedAlbum.photos.length}`}
+                      accessibilityHint="Pinch to zoom. Swipe left or right to view another photo."
+                      onTouchEnd={(event) => event.stopPropagation()}
+                      maximumZoomScale={4}
+                      minimumZoomScale={1}
+                      bouncesZoom
+                      centerContent
+                      contentContainerStyle={styles.galleryViewerZoomContent}
+                      style={[
+                        styles.galleryViewerZoomFrame,
+                        { height: Math.min(viewerWidth, viewerHeight - 150), width: viewerWidth },
+                      ]}
+                      showsHorizontalScrollIndicator={false}
+                      showsVerticalScrollIndicator={false}
+                    >
+                      <Image
+                        source={{ uri: item.url }}
+                        style={[
+                          styles.galleryViewerImage,
+                          {
+                            height: Math.min(viewerWidth, viewerHeight - 150),
+                            width: viewerWidth,
+                          },
+                        ]}
+                        resizeMode="contain"
+                      />
+                    </ScrollView>
+                  </Pressable>
+                )}
+              />
+              <Text style={styles.galleryViewerCounter}>
+                {selectedPhotoIndex + 1} / {selectedAlbum.photos.length}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close photo"
+                hitSlop={16}
+                onPressIn={closePhoto}
+                style={({ pressed }) => [
+                  styles.galleryViewerClose,
+                  pressed && styles.galleryViewerClosePressed,
+                ]}
+              >
+                <Ionicons name="close" size={29} color="#fff" />
+              </Pressable>
+            </View>
           )}
-          <Text style={styles.galleryViewerCounter}>
-            {selectedPhotoIndex !== null ? selectedPhotoIndex + 1 : 0} /{' '}
-            {selectedAlbum?.photos.length ?? 0}
-          </Text>
         </SafeAreaView>
       </Modal>
     </>
@@ -2389,16 +2465,45 @@ const styles = StyleSheet.create({
     maxWidth: '33.333%',
   },
   galleryPhoto: { height: '100%', width: '100%' },
-  galleryViewer: { backgroundColor: '#050505', flex: 1 },
+  galleryViewerOverlay: {
+    backgroundColor: '#050505',
+    bottom: 0,
+    elevation: 20,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    zIndex: 100,
+  },
   galleryViewerHeader: {
     alignItems: 'center',
+    backgroundColor: '#050505',
+    elevation: 2,
     flexDirection: 'row',
     minHeight: 58,
     paddingHorizontal: 16,
+    zIndex: 2,
   },
   galleryViewerTitle: { color: '#fff', flex: 1, fontFamily: 'Poppins_600SemiBold', fontSize: 14 },
-  galleryViewerClose: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 },
-  galleryViewerImage: { flex: 1, width: '100%' },
+  galleryViewerClosePlaceholder: { height: 52, width: 52 },
+  galleryViewerClose: {
+    alignItems: 'center',
+    backgroundColor: '#050505',
+    borderRadius: 26,
+    elevation: 100,
+    height: 52,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: 12,
+    top: 3,
+    width: 52,
+    zIndex: 999,
+  },
+  galleryViewerClosePressed: { backgroundColor: '#252525', opacity: 0.8 },
+  galleryViewerPage: { alignItems: 'center', flex: 1, justifyContent: 'center' },
+  galleryViewerZoomFrame: { flexGrow: 0 },
+  galleryViewerZoomContent: { flexGrow: 1, justifyContent: 'center' },
+  galleryViewerImage: { minHeight: 420 },
   galleryViewerCounter: {
     color: '#fff',
     fontFamily: 'Poppins_500Medium',

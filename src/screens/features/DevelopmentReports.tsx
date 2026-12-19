@@ -13,6 +13,7 @@ const marks = {
   X: { label: 'Needs assistance', ink: '#873e19', background: '#fff0e6' },
 };
 type Mark = keyof typeof marks;
+const reportTerms = [2, 4] as const;
 type Report = {
   year: number;
   term: number;
@@ -54,7 +55,7 @@ export function DevelopmentReports({ studentId, refreshCount }: { studentId: str
       token, cacheTtlMs: 0, forceRefresh: true,
     }).then((result) => {
       if (!Array.isArray(result)) throw new Error('Unexpected report response');
-      if (active) setReports(result);
+      if (active) setReports(result.filter(({ term }) => term === 2 || term === 4));
     }).catch((error: unknown) => {
       if (active) setError(reportError(error));
     }).finally(() => {
@@ -66,7 +67,7 @@ export function DevelopmentReports({ studentId, refreshCount }: { studentId: str
   const currentYear = Math.max(2027, new Date().getFullYear());
   const years = [...new Set([currentYear, ...reports.map(({ year }) => year)])].sort((a, b) => b - a);
   const year = selection?.year ?? reports[0]?.year ?? currentYear;
-  const term = selection?.term ?? reports[0]?.term ?? 1;
+  const term = selection?.term ?? reports[0]?.term ?? 2;
   const report = reports.find((item) => item.year === year && item.term === term);
 
   return (
@@ -84,7 +85,7 @@ export function DevelopmentReports({ studentId, refreshCount }: { studentId: str
           </View>
         )}
         <View style={styles.options}>
-          {[1, 2, 3, 4].map((value) => (
+          {reportTerms.map((value) => (
             <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: value === term }}
               onPress={() => setSelection({ year, term: value })} style={[styles.option, value === term && styles.selected]}>
               <Text style={[styles.optionText, value === term && styles.selectedText]}>Term {value}</Text>
